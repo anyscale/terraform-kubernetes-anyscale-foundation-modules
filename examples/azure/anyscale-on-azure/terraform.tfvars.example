@@ -18,7 +18,7 @@ tags = {
 
 # ── node pools ──────────────────────────────────────────────────────────────
 system_vm_size = "Standard_D4s_v5"   # always-on system pool (autoscaled 1-3)
-cpu_vm_size    = "Standard_D8s_v5"   # CPU worker pools; scale to zero when idle
+cpu_vm_size    = "Standard_D8s_v5"   # use an eligible local-NVMe size when enabling DACS
 
 # GPU pools are OPT-IN. Run ./select-gpu.sh, or e.g.:
 # gpu_pool_configs = {
@@ -47,6 +47,14 @@ cpu_vm_size    = "Standard_D8s_v5"   # CPU worker pools; scale to zero when idle
 # values, staged rollout, pinned chart version). The identity, federated
 # credential and role assignments are created either way.
 # install_operator_extension = true
+
+# DACS shares the existing on-demand CPU pool and preserves its capacity taint.
+# Set cpu_vm_size above to Standard_L16s_v3 or another eligible NVMe size.
+# Review dedicated data-disk ownership, shared capacity, quota, and the README.
+# enable_dacs               = false
+# dacs_nvme_disks_confirmed = false
+# dacs_min_cpu_nodes        = 2
+# dacs_extension_version    = "0.1.0"
 
 # ── registry ────────────────────────────────────────────────────────────────
 enable_acr = true

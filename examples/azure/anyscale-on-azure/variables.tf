@@ -1,3 +1,41 @@
+variable "enable_dacs" {
+  description = "Co-locate DACS on the on-demand CPU pool and install the managed preview extension. Requires local NVMe data disks dedicated to DACS; does not create another node pool, a Cache, or an Anyscale client."
+  type        = bool
+  nullable    = false
+  default     = false
+}
+
+variable "dacs_nvme_disks_confirmed" {
+  description = "Confirm that the shared on-demand CPU nodes have local NVMe data disks dedicated to DACS. Managed prerequisites can format those disks."
+  type        = bool
+  nullable    = false
+  default     = false
+}
+
+variable "dacs_min_cpu_nodes" {
+  description = "Minimum on-demand CPU nodes retained while DACS is enabled. Choose at least the planned Cache server count; the shared pool can autoscale up to its existing maximum of 10."
+  type        = number
+  nullable    = false
+  default     = 2
+
+  validation {
+    condition     = var.dacs_min_cpu_nodes >= 1 && var.dacs_min_cpu_nodes <= 10 && var.dacs_min_cpu_nodes == floor(var.dacs_min_cpu_nodes)
+    error_message = "dacs_min_cpu_nodes must be a whole number between 1 and the CPU pool maximum of 10."
+  }
+}
+
+variable "dacs_extension_version" {
+  description = "Pinned DACS managed extension version. Verify availability for the target cluster; changing it replaces the extension."
+  type        = string
+  nullable    = false
+  default     = "0.1.0"
+
+  validation {
+    condition     = can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", var.dacs_extension_version))
+    error_message = "dacs_extension_version must be an explicit semantic version, not a release train or latest."
+  }
+}
+
 variable "azure_subscription_id" {
   description = "(Required) Azure subscription ID"
   type        = string
@@ -151,10 +189,11 @@ variable "system_vm_size" {
 
 variable "cpu_vm_size" {
   description = <<-EOT
-    VM size for the CPU node pools (on-demand and spot). These pools scale to
-    zero, so this only sets the granularity of a scheduled Ray node, not idle
-    cost. Standard_D8s_v5 (8 vCPU / 32 GB) is a moderate default; raise it for
-    larger workloads.
+    VM size for the CPU node pools (on-demand and spot). By default these pools
+    scale to zero. With DACS enabled, the on-demand pool retains at least
+    dacs_min_cpu_nodes nodes and must use Linux nodes with local NVMe data
+    disks, such as Standard_L16s_v3, plus headroom for Ray and cache servers.
+    Standard_D8s_v5 is the non-DACS default and has no local NVMe data disks.
   EOT
   type        = string
   default     = "Standard_D8s_v5"
