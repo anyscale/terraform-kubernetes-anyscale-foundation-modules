@@ -133,7 +133,7 @@ Distributed accelerator for cloud storage (DACS) is a managed preview that cache
 
 > **Caution:** The managed prerequisite DaemonSet can format local NVMe data disks on nodes labeled `dacs.azure.com/processing-unit=cpu`. Confirm those disks are dedicated to DACS before enabling the extension. DACS assumes a single trusted cluster; don't treat it as isolation for untrusted tenants.
 
-Use AKS 1.35 or later in Azure public cloud. Set the existing `cpu_vm_size` input to a Linux size with local NVMe data disks, such as `Standard_L16s_v3`; the default `Standard_D8s_v5` has no local NVMe data disks. Check regional SKU availability, quota, and CPU, memory, disk, and network headroom for Ray and cache servers together. Choose the NVMe SKU before the base deployment when possible; changing an existing CPU pool's SKU can rotate nodes and requires a reviewed maintenance plan.
+Use AKS 1.35 or later in Azure public cloud. Terraform enforces this minimum before installing the DACS extension; the version constraint doesn't apply when DACS is disabled. Set the existing `cpu_vm_size` input to a Linux size with local NVMe data disks, such as `Standard_L16s_v3`; the default `Standard_D8s_v5` has no local NVMe data disks. Check regional SKU availability, quota, and CPU, memory, disk, and network headroom for Ray and cache servers together. Choose the NVMe SKU before the base deployment when possible; changing an existing CPU pool's SKU can rotate nodes and requires a reviewed maintenance plan.
 
 When DACS is enabled, Terraform labels the `cpu16` on-demand pool with `dacs.azure.com/processing-unit=cpu` and retains at least `dacs_min_cpu_nodes` shared nodes, defaulting to two. The pool keeps autoscaling enabled with its existing maximum of ten and retains `node.anyscale.com/capacity-type=ON_DEMAND:NoSchedule`. The extension waits for this pool update. Its configuration sets `cacheServerPrereq.tolerations[0]` to match that exact key, value, and effect. GPU and spot pools aren't labeled for DACS.
 
@@ -207,6 +207,8 @@ spec:
     hostPath:
       nodeCacheFolderPath: /var/lib/ssd/cacheserver
 ```
+
+Application integration is separate from Terraform provisioning. Follow the [DACS quickstart](https://learn.microsoft.com/en-us/azure/storage/container-storage/distributed-accelerator-for-cloud-storage-quickstart) for client installation, a runnable Python read example, and cache-path verification. Adapt the example to your Anyscale Ray task or actor using Anyscale Workload Identity.
 
 For a native DACS client inside an Anyscale Ray pod, preserve the injected `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_FEDERATED_TOKEN_FILE` and use the client's Azure Identity SDK authentication path. Set `CACHE_DISCOVERY_URL` and `CACHE_SERVER_PORT` for the Cache. Don't replace the Anyscale workload identity with the standalone quickstart's kubelet identity or force `MSI_ENDPOINT` and `MSI_SECRET` while using workload identity. The workload identity needs Blob read access to the application-data container; keep any additional data-role assignment scoped to that container.
 

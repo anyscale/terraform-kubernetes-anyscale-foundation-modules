@@ -1,3 +1,7 @@
+locals {
+  dacs_aks_version = split(".", azurerm_kubernetes_cluster.aks.kubernetes_version)
+}
+
 resource "azurerm_kubernetes_cluster_extension" "dacs" {
   count = var.enable_dacs ? 1 : 0
 
@@ -12,6 +16,16 @@ resource "azurerm_kubernetes_cluster_extension" "dacs" {
     "cacheServerPrereq.tolerations[0].operator" = "Equal"
     "cacheServerPrereq.tolerations[0].value"    = "ON_DEMAND"
     "cacheServerPrereq.tolerations[0].effect"   = "NoSchedule"
+  }
+
+  lifecycle {
+    precondition {
+      condition = (
+        tonumber(local.dacs_aks_version[0]) > 1 ||
+        (tonumber(local.dacs_aks_version[0]) == 1 && tonumber(local.dacs_aks_version[1]) >= 35)
+      )
+      error_message = "DACS requires AKS Kubernetes 1.35 or later. Upgrade the cluster or set enable_dacs=false."
+    }
   }
 
   timeouts {
