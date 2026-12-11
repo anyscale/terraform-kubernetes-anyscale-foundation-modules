@@ -136,11 +136,16 @@ resource "azurerm_kubernetes_cluster_node_pool" "ondemand_cpu" {
 
   vm_size        = var.cpu_vm_size
   mode           = "User"
+  os_type        = var.enable_dacs ? "Linux" : null
   vnet_subnet_id = azurerm_subnet.nodes.id
 
   auto_scaling_enabled = true
-  min_count            = 0
+  min_count            = var.enable_dacs ? var.dacs_min_cpu_nodes : 0
   max_count            = 10
+
+  node_labels = var.enable_dacs ? {
+    "dacs.azure.com/processing-unit" = "cpu"
+  } : null
 
   node_taints = [
     "node.anyscale.com/capacity-type=ON_DEMAND:NoSchedule"
@@ -148,6 +153,11 @@ resource "azurerm_kubernetes_cluster_node_pool" "ondemand_cpu" {
 
   lifecycle {
     ignore_changes = [upgrade_settings]
+
+    precondition {
+      condition     = !var.enable_dacs || var.dacs_nvme_disks_confirmed
+      error_message = "DACS can format local NVMe data disks on the shared CPU pool. Verify dedicated disk ownership and set dacs_nvme_disks_confirmed=true before enabling it."
+    }
   }
 
   tags = var.tags
